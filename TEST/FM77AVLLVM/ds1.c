@@ -32,6 +32,10 @@ void abort(void)
 }
 #define PAGE 0xa
 
+#define SUBPAT_ADR 0xa500 //a500
+#define SUBPAT_ADR2 0xd500 //0xd500
+#define SUBPAT_MAX 16 //64 //15
+
 #define SIZE 80
 
 #define X_SIZE 18
@@ -56,6 +60,8 @@ unsigned char i, j;
 
 volatile unsigned char msr_sv;
 volatile unsigned char key, st3 = 0;
+
+unsigned char *subram_table[SUBPAT_MAX];
 
 __attribute__((noinline)) void keyscan_on(void)
 {
@@ -447,8 +453,8 @@ __asm__ volatile(
 	".word	0xd38f\n"
 	".byte	0x90\n"
 
-	"ldu	0xd3f8\n"
-	"ldx	0xd3fa\n" //#0xd3c8\n"
+	"ldx	0xd3f8\n"
+	"ldu	0xd3fa\n" //#0xd3c8\n"
 //	"ldx	#0xd3c8\n"
 
 //	"lda	#8\n"
@@ -456,19 +462,19 @@ __asm__ volatile(
 	"ldy	#8\n"
 
 "_TESTLP:\n"
-	"lda ,x\n"
-	"ldb 3,x\n"
-	"std 0x0000,u\n"
-	"lda 1,x\n"
-	"ldb 4,x\n"
-	"std 0x4000,u\n"
-	"lda 2,x\n"
-	"ldb 5,x\n"
-//	"std 0x8000,u\n"
-	"std -0x8000,u\n"
+	"lda ,u\n"
+	"ldb 3,u\n"
+	"std 0x0000,x\n"
+	"lda 1,u\n"
+	"ldb 4,u\n"
+	"std 0x4000,x\n"
+	"lda 2,u\n"
+	"ldb 5,u\n"
+//	"std 0x8000,x\n"
+	"std -0x8000,x\n"
 //	".byte 0xed,0xc9,0x80,0x00\n"
-	"leax 6,x\n"
-	"leau 80,u\n"
+	"leau 6,u\n"
+	"leax 80,x\n"
 
 //	"dec	0xd3fa\n"
 	"leay	-1,y\n"
@@ -511,8 +517,10 @@ __attribute__((optnone))  void sub_draw(void)
 __asm__ volatile(
 	"lda	#0x3f\n"
 	"sta	0xfc82\n"
+
 	"lda	subcpu_flag\n"
 	"bne	1f\n"
+
 	"lda	#1\n"
 	"sta	subcpu_flag\n"
 );
@@ -573,6 +581,86 @@ __asm__ volatile(
 }
 
 
+/* SUB RAM->VRAM 3プレーン転送(SUB CPU) */
+void put_sub3(unsigned char no)
+{
+	register unsigned char *rd asm("d");
+
+
+//	adr_tmp = (unsigned char *)SUBPAT_ADR2 + no * PARTS_X * PARTS_Y * 3;
+//	adr_tmp
+	rd = subram_table[no];
+
+	sub_halt();
+
+asm(
+//	"	ldd	_adr_tmp\n"
+	"	std	0xfcfa\n"
+	"	ldd	vram_adr\n"
+	"	std	0xfcf8\n"
+
+		:	/* 値が返るレジスタ変数 */
+		:"r"(rd)	/* 引数として使われるレジスタ変数 */
+		:"y","x"	/* 破壊されるレジスタ */
+);
+	sub_draw();
+//	submov();
+}
+
+unsigned char jj;
+
+/* メインRAM->SUB RAM 3プレーン転送 */
+void put_chrsub_pat(unsigned short patadr, unsigned char no)
+{
+	register unsigned char *rx asm("x");
+	register unsigned char *ry asm("y");
+
+/*asm(
+	"	jsr _sub_disable\n"
+);*/
+	sub_disable();
+
+//	adr_tmp
+	rx = (unsigned char *)ds1_grp + patadr * 2 + patadr; 
+//	adr_tmp2
+	ry = (unsigned char *)SUBPAT_ADR + no * PARTS_X * PARTS_Y * 3;
+
+//	"	ldx _adr_tmp\n"
+//	"	ldy _adr_tmp2\n"
+asm(
+	"	lda	#8\n"
+	"	sta	jj\n"
+
+	"	lda	#0x1d\n"
+	"	sta	0xfd8a\n"
+	"	inca	\n"
+	"	sta	0xfd8b\n"
+	"	inca	\n"
+	"	sta	0xfd8c\n"
+	"	inca	\n"
+	"	sta	0xfd8d\n"
+
+"1:\n"
+	"	ldd ,x\n"
+	"	std ,y\n"
+	"	ldd 2,x\n"
+	"	std 2,y\n"
+	"	ldd 4,x\n"
+	"	std 4,y\n"
+
+	"	leax 96,x\n"
+	"	leay 6,y\n"
+
+	"	dec jj\n"
+	"	bne 1b\n"
+//	"	jsr _sub_enable\n"
+		:	/* 値が返るレジスタ変数 */
+		:"r"(rx),"r"(ry)	/* 引数として使われるレジスタ変数 */
+		:"d"	/* 破壊されるレジスタ */
+);
+	sub_enable();
+}
+
 
 void submovec(void)
 {
@@ -629,6 +717,10 @@ __asm__ volatile(
 );
 	movecmdc();
 	submovec();
+
+//	sub_halt();
+//	movcmd();
+//	submovec();
 }
 
 __attribute__((noinline)) void get_key(void)
@@ -695,17 +787,33 @@ __attribute__((noinline)) __attribute__((optnone)) void put_chr8(int x, int y, c
 	x += (32/8)*2;
 
 	vram_adr = x + y * 80 * 8;
-	put_sub2((char *)(ds1_grp + ((chr & 0x0f) * 2 + (chr & 0xf0) * 16)  * 3));
+
+	if(chr < SUBPAT_MAX)
+		put_sub3(chr);
+	else
+		put_sub2((char *)(ds1_grp + ((chr & 0x0f) * 2 + (chr & 0xf0) * 16)  * 3));
 
 }
 
 void put_chr16(int x, int y, char chr) {
-	put_chr8(x * 4 + 0, y * 2 + 0, chr * 2 + 0, 0x27);
-	put_chr8(x * 4 + 2, y * 2 + 0, chr * 2 + 1, 0x27);
+	switch(chr){
+	case TILE_WALL:
+	case TILE_FLOOR:
+		put_chr8(x * 4 + 0, y * 2 + 0, chr * 2 + 0, 0x27);
+		put_chr8(x * 4 + 2, y * 2 + 0, chr * 2 + 0, 0x27);
 
-	put_chr8(x * 4 + 0, y * 2 + 1, chr * 2 + 16, 0x27);
-	put_chr8(x * 4 + 2, y * 2 + 1, chr * 2 + 17, 0x27);
+		put_chr8(x * 4 + 0, y * 2 + 1, chr * 2 + 0, 0x27);
+		put_chr8(x * 4 + 2, y * 2 + 1, chr * 2 + 0, 0x27);
+		break;
 
+	default:
+		put_chr8(x * 4 + 0, y * 2 + 0, chr * 2 + 0, 0x27);
+		put_chr8(x * 4 + 2, y * 2 + 0, chr * 2 + 1, 0x27);
+
+		put_chr8(x * 4 + 0, y * 2 + 1, chr * 2 + 16, 0x27);
+		put_chr8(x * 4 + 2, y * 2 + 1, chr * 2 + 17, 0x27);
+		break;
+	}
 }
 
 volatile char chr;
@@ -851,6 +959,8 @@ void set_se(void)
 	enable();
 }
 
+unsigned char no;
+
 int main(void)
 {
 /*__asm__ volatile(
@@ -862,6 +972,12 @@ int main(void)
 	subcpu_flag = 0;
 
 	cursor_off();
+
+	for(no = 0; no < SUBPAT_MAX; ++no){
+		unsigned short pat_tmp = (no & 0x0f) * 2 + (no & 0xf0) * 16;
+		put_chrsub_pat(pat_tmp, no);
+		subram_table[no] = (unsigned char *)SUBPAT_ADR2 + no * PARTS_X * PARTS_Y * 3;
+	}
 
 	/* ジョイスティック設定 */
 	disable();

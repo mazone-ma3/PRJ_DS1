@@ -303,7 +303,7 @@ void init_status(void)
 void main2(void) {
 	define_tiles();
 //	fill_vram(0x01, 32*24);  // 初回クリア（床で埋める）
-start:
+//start:
 //	parse_map();
 //	draw_background();
 //	update_objects();
@@ -391,6 +391,7 @@ start:
 					game_mode = MODE_PUZZLE;
 					draw_background();
 					update_objects();
+					while(keyscan());
 					break;
 				}
 			}
@@ -558,7 +559,7 @@ void draw_background(void) {
 }
 
 void update_objects(void) {
-	static int i;
+//	static int i;
 
 	// 前の位置を床に戻す
 	if ((old_player_x != player_x) || (old_player_y != player_y)) put_chr16(old_player_x , old_player_y, TILE_FLOOR);
