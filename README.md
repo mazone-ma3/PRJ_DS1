@@ -34,19 +34,21 @@ elf2x68kでコンパイルしてください。直接.xdfを生成します。
 
 [FM77AVSCROLL](TEST/FM77AVSCROLL)　縦スクロールテスト
 
-[FM77AVLLVM](TEST/FM77AVLLVM)　llvm-mc6809テスト
+[FM77AVLLVM](TEST/FM77AVLLVM)　llvm-mc6809 FM77AVテスト
 
-[MSX1LLVM](TEST/MSX1LLVM)　llvm-z80テスト
+[MSX1LLVM](TEST/MSX1LLVM)　llvm-z80 MSX1テスト
 
-[X68KLLVM](TEST/X68KLLVM)　llvm -m68kテスト 要Ubuntuなどの-m68k対応clang-24 & gcc-m68k-linux-gnu & binutils-m68k-linux-gnu
+[X68KLLVM](TEST/X68KLLVM)　llvm -m68k X68000テスト 要Ubuntuなどの-m68k対応clang-24 & gcc-m68k-linux-gnu & binutils-m68k-linux-gnu
 
-[TOWNSLLVM](TEST/TOWNSLLVM)　llvmとTOWNS-gcc クロスコンパイル環境で作成してRUN386で実行するテスト/試作の試作
+[TOWNSLLVM](TEST/TOWNSLLVM)　llvmとTOWNS-gcc クロスコンパイル環境で作成してRUN386で実行するFM TOWNSテスト/試作の試作
 
-[C64LLVM](TEST/C64LLVM)　llvm-cmosテスト(C64版) IMJKで上下左右。
+[C64LLVM](TEST/C64LLVM)　llvm-cmosテスト C64 IMJKで上下左右。
 
-[AMIGAGCC](TEST/AMIGAGCC)　amigaos-gccテスト　直接.adfファイルを生成します。(要gadf.exe)
+[AMIGAGCC](TEST/AMIGAGCC)　amigaos-gccテスト AMIGA 直接.adfファイルを生成します。(要gadf.exe)
 
 [MZ2500](TEST/MZ2500)　z88dk MZ-2500テスト
+
+[PC9801GCC](TEST/PC9801GCC)　gcc-ia16 PC-9801テスト
 
 各機種のcommon.hは共通です。外側で固有の処理をしています。
 
