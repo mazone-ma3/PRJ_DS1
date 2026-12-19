@@ -50,6 +50,11 @@ elf2x68kでコンパイルしてください。直接.xdfを生成します。
 
 [PC9801GCC](TEST/PC9801GCC)　gcc-ia16 PC-9801テスト
 
+[PC8801LLVM](TEST/PC8801LLVM)　llvm-z80 PC-8801テスト
+
+[X1LLVM](TEST/X1LLVM)　llvm-z80 X1テスト
+
+
 各機種のcommon.hは共通です。外側で固有の処理をしています。
 
 各機種には互換ROMやWebエミュレーターが出ていますのでそちらで試せます(場所は探してください)。実機での動作は未保証です。
