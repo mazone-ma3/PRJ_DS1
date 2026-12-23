@@ -54,6 +54,9 @@ elf2x68kでコンパイルしてください。直接.xdfを生成します。
 
 [X1LLVM](TEST/X1LLVM)　llvm-z80 X1テスト
 
+[TOWNSDJGPP](TEST/TOWNSDJGPP)　DJGPP　FM TOWNSテスト 要TOWNS-gcc クロスコンパイル環境
+
+[TOWNSGCC16](TEST/TOWNSGCC16)　gcc-ia16 FM TOWNSテスト
 
 各機種のcommon.hは共通です。外側で固有の処理をしています。
 
