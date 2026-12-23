@@ -33,7 +33,7 @@ _c_start_:
 #	movw	$0x0200, %ax
 #	movw	%ax, %ss
 	# SP‚ÍIPL‚Ìİ’è‚ğˆø‚«Œp‚®‚©A‚±‚±‚ÅÄİ’è
-#	movw	$0xffff, %sp
+	movw	$0xffff, %sp
 
 #	call	set_int41_
 
