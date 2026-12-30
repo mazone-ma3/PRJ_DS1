@@ -238,6 +238,8 @@ void put_logo(int x, int y)
 
 void wait_vsync(void)
 {
+	outp(0xbc,0x07);
+	outp(0xbd,0x10);
 	while((inp(0xbd) & 0x80)); /* WAIT VSYNC */
 	while(!(inp(0xbd) & 0x80));
 }
