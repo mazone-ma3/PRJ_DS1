@@ -32,6 +32,8 @@ unsigned char *vram_ofs;
 
 #define MAXCOLOR 8
 
+#define CLICKF ((volatile unsigned char *)0x5ca)
+
 enum {
 	TILE_WALL,   // ï«
 	TILE_FLOOR,   // è∞
@@ -344,6 +346,19 @@ unsigned char i, j;
 
 void main(void)
 {
+	unsigned char a;
+	DI();
+	outp(0xb4, 0);
+	a = inp(0xb5);
+
+	outp(0xb4, 0);
+	outp(0xb5, 0);
+	*CLICKF = 0;
+
+	outp(0xb4, 0);
+	outp(0xb5, a);
+	EI();
+
 	// Graphic
 	outp(0xbc, 0x0e);
 	outp(0xbd, 0x86); // 0001 0110
